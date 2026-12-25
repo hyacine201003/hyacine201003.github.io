@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>萧容鱼 · 在线</title>
+<style>
+:root{
+  --bg:#0f1115; --bg2:#12161e; --panel:#181d28; --panel2:#1f2532; --line:#2a3142;
+  --text:#e8ecf3; --muted:#8b93a7; --accent:#ff6f91; --accent2:#ffa36c;
+  --ok:#3ddc97; --err:#ff5c5c; --shadow:0 10px 30px rgba(0,0,0,.35);
+  --radius:16px;
+}
+html[data-theme="light"]{
+  --bg:#f2f4f9; --bg2:#ffffff; --panel:#ffffff; --panel2:#f3f5fa; --line:#e4e8f0;
+  --text:#1b2130; --muted:#78809a; --shadow:0 10px 30px rgba(30,40,70,.10);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;height:100dvh;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,textarea,select{font:inherit;color:var(--text);outline:none}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+
+/* ---------- top bar ---------- */
+header{
+  display:flex;align-items:center;gap:12px;padding:12px 16px;
+  background:linear-gradient(180deg,var(--bg2),transparent);
+  border-bottom:1px solid var(--line);flex:0 0 auto;
+}
+.avatar{
+  width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line);
+}
+.who{flex:1;min-width:0}
+.who .name{font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px}
+.who .sub{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.err{background:var(--err)}
+.iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px;background:var(--panel);border:1px solid var(--line)}
+.iconbtn:active{transform:scale(.95)}
+
+/* ---------- messages ---------- */
+main{flex:1;overflow-y:auto;padding:18px 14px 8px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{display:flex;gap:10px;max-width:min(760px,92%);animation:in .18s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg .ava{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:16px;background:var(--panel2);border:1px solid var(--line)}
+.msg.assistant .ava{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0}
+.msg.user .ava{background:linear-gradient(135deg,#4f8cff,#41d1ff);border:0;color:#fff}
+.bubble{
+  background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:18px;
+  line-height:1.65;font-size:15px;word-break:break-word;box-shadow:var(--shadow);min-width:0;
+}
+.msg.assistant .bubble{border-top-left-radius:6px}
+.msg.user .bubble{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff;border-top-right-radius:6px;
+}
+.msg.user .bubble a{color:#fff;text-decoration:underline}
+.bubble p{margin:0 0 6px}.bubble p:last-child{margin:0}
+.bubble code{background:rgba(127,127,127,.22);padding:1px 5px;border-radius:5px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
+.bubble pre{background:#0d1117;color:#d7e0ff;padding:10px 12px;border-radius:10px;overflow:auto;margin:8px 0;font-size:13px}
+.bubble pre code{background:none;padding:0;color:inherit}
+.bubble a{color:var(--accent);text-decoration:none}
+.time{font-size:11px;color:var(--muted);margin-top:6px;text-align:right}
+.msg.user .time{color:rgba(255,255,255,.75)}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bl 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+
+/* attachments in bubble */
+.atts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.atts:first-child{margin-top:0}
+.atts img,.atts video{max-width:100%;max-height:320px;border-radius:12px;display:block;background:#000}
+.atts audio{width:100%;min-width:220px}
+.filecard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.14);text-decoration:none;color:inherit}
+.filecard .fi{font-size:20px}
+.filecard .fn{font-size:13px;font-weight:600;word-break:break-all}
+.filecard .fs{font-size:11px;color:var(--muted)}
+
+/* ---------- pending attachments ---------- */
+#attBar{display:none;gap:10px;padding:8px 14px 0;overflow-x:auto;flex:0 0 auto}
+#attBar.show{display:flex}
+.chip{
+  position:relative;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);min-width:150px;max-width:220px;flex:0 0 auto;
+}
+.chip img{width:36px;height:36px;border-radius:8px;object-fit:cover;flex:0 0 auto}
+.chip .ci{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--panel2);font-size:18px;flex:0 0 auto}
+.chip .cm{flex:1;min-width:0}
+.chip .cn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .cs{font-size:11px;color:var(--muted)}
+.chip .bar{height:3px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.chip .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.chip .rm{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--err);color:#fff;font-size:12px;display:grid;place-items:center;line-height:1}
+.chip.failed{border-color:var(--err)}
+
+/* ---------- composer ---------- */
+footer{flex:0 0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg2)}
+.composer{display:flex;align-items:flex-end;gap:8px;max-width:900px;margin:0 auto}
+.composer textarea{
+  flex:1;resize:none;max-height:140px;min-height:44px;padding:11px 14px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--line);line-height:1.5;
+}
+.sendbtn{height:44px;padding:0 18px;border-radius:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:0 0 auto}
+.sendbtn:disabled{opacity:.45}
+.plus{height:44px;width:44px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:20px;flex:0 0 auto}
+.mic{height:44px;width:44px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:18px;flex:0 0 auto}
+.mic.rec{background:var(--err);color:#fff;border-color:transparent;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,92,92,.25)}}
+.hint{max-width:900px;margin:6px auto 0;font-size:11px;color:var(--muted);text-align:center}
+
+/* ---------- action sheet ---------- */
+.sheet{
+  position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px;
+  display:flex;gap:6px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.16s;z-index:40;
+}
+.sheet.open{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.sheet button{display:flex;flex-direction:column;align-items:center;gap:4px;width:68px;padding:10px 4px;border-radius:12px;font-size:12px}
+.sheet button:hover{background:var(--panel2)}
+.sheet button span:first-child{font-size:22px}
+
+/* ---------- recording bar ---------- */
+#recBar{
+  display:none;align-items:center;gap:12px;justify-content:center;padding:8px 12px;border-radius:14px;
+  background:rgba(255,92,92,.12);border:1px solid rgba(255,92,92,.35);max-width:900px;margin:0 auto 8px;font-size:13px;
+}
+#recBar.show{display:flex}
+#recBar .rdot{width:10px;height:10px;border-radius:50%;background:var(--err);animation:pulse 1s infinite}
+#recBar button{padding:5px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:12px}
+
+/* ---------- modal ---------- */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:50;padding:16px}
+.mask.open{display:grid}
+.modal{width:min(460px,100%);max-height:86dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 14px;font-size:17px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field input[type=text],.field input[type=password],.field input[type=number],.field select{
+  width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);
+}
+.row{display:flex;gap:8px}
+.row>button{flex:1}
+.btn{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0}
+.btn.danger{color:var(--err);border-color:rgba(255,92,92,.4)}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:14px}
+
+/* toast */
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-20px);opacity:0;transition:.2s;z-index:80;
+  background:rgba(20,24,32,.92);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* drop mask */
+#drop{position:fixed;inset:0;background:rgba(255,111,145,.14);border:3px dashed var(--accent);display:none;place-items:center;font-size:18px;font-weight:700;z-index:70}
+#drop.show{display:grid}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="avatar">🐟</div>
+  <div class="who">
+    <div class="name">萧容鱼 <span style="font-size:12px;color:var(--muted);font-weight:400">萧大美女</span></div>
+    <div class="sub"><span id="dot" class="dot"></span><span id="status">正在连接…</span></div>
+  </div>
+  <button class="iconbtn" id="btnTheme" title="切换主题">🌙</button>
+  <button class="iconbtn" id="btnSettings" title="设置">⚙️</button>
+  <button class="iconbtn" id="btnClear" title="清空记录">🗑️</button>
+</header>
+
+<main id="messages"></main>
+
+<div id="recBar">
+  <span class="rdot"></span><span id="recTime">00:00</span>
+  <button id="recCancel">取消</button>
+  <button id="recStop" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff">停止并发送</button>
+</div>
+
+<div id="attBar"></div>
+
+<footer>
+  <div class="composer">
+    <button class="plus" id="btnPlus" title="附件">＋</button>
+    <textarea id="input" rows="1" placeholder="跟鱼鱼说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+    <button class="mic" id="btnMic" title="语音">🎤</button>
+    <button class="sendbtn" id="btnSend">发送</button>
+  </div>
+  <div class="hint">可直接拖拽文件 / 粘贴图片到窗口 · 支持图片、视频、语音、任意文件</div>
+</footer>
+
+<div class="sheet" id="sheet">
+  <button data-act="image"><span>🖼️</span><span>图片</span></button>
+  <button data-act="video"><span>🎬</span><span>视频</span></button>
+  <button data-act="file"><span>📎</span><span>文件</span></button>
+  <button data-act="camera"><span>📷</span><span>拍照</span></button>
+</div>
+
+<input type="file" id="fImage" accept="image/*" multiple hidden>
+<input type="file" id="fVideo" accept="video/*" multiple hidden>
+<input type="file" id="fFile" multiple hidden>
+<input type="file" id="fCamera" accept="image/*" capture="environment" hidden>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3>⚙️ 设置</h3>
+    <div class="field">
+      <label>网关地址（bridge.py 的地址）</label>
+      <input type="text" id="sGateway" placeholder="http://localhost:8300">
+    </div>
+    <div class="field">
+      <label>访问令牌（可选，bridge.py 配了 ASTRBOT_TOKEN 才填）</label>
+      <input type="password" id="sToken" placeholder="留空即可">
+    </div>
+    <div class="field">
+      <label>会话 ID（换个 ID 等于开新对话）</label>
+      <div class="row">
+        <input type="text" id="sSession" style="flex:1">
+        <button class="btn" id="btnNewSession">换一个</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>你在她心里的称呼</label>
+      <input type="text" id="sName" placeholder="陈汉升">
+    </div>
+    <div class="switch"><span>流式输出（打字机效果）</span><input type="checkbox" id="sStream" style="width:20px;height:20px"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="btnTest">测试连接</button>
+      <button class="btn primary" id="btnSave">保存</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">
+      需要先在电脑上跑起来 bridge.py，再把它的地址填到这里。如果你是用
+      <code>python bridge.py</code> 打开的这个页面，网关地址保持当前地址即可。
+    </div>
+  </div>
+</div>
+
+<div id="drop">松手，发给她 🐟</div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   state
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const LS_SET = 'xy_chat_settings_v1';
+const LS_MSG = () => 'xy_chat_history_' + (settings.sessionId || 'default');
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const DEFAULT_SETTINGS = {
+  gateway: /^https?:/.test(location.protocol) ? location.origin : 'http://localhost:8300',
+  token: '',
+  sessionId: 'web-' + uid(),
+  name: '陈汉升',
+  theme: 'dark',
+  stream: true
+};
+
+let settings = loadSettings();
+let messages = [];
+let pending = [];      // 待发送附件 { id, file, type, name, mime, size, preview, uploaded, promise, failed }
+let busy = false;
+let abortCtl = null;
+let rec = null;        // { recorder, stream, chunks, t0, timer }
+
+function loadSettings() {
+  try { return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem(LS_SET) || '{}')); }
+  catch { return Object.assign({}, DEFAULT_SETTINGS); }
+}
+function saveSettings() { localStorage.setItem(LS_SET, JSON.stringify(settings)); }
+function loadMessages() {
+  try { messages = JSON.parse(localStorage.getItem(LS_MSG()) || '[]'); }
+  catch { messages = []; }
+}
+function saveMessages() {
+  try { localStorage.setItem(LS_MSG(), JSON.stringify(messages.slice(-300))); } catch {}
+}
+
+/* =========================================================
+   helpers
+   ========================================================= */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function inlineMd(s) {
+  s = esc(s);
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/\n/g, '<br>');
+  return s;
+}
+function md(t) {
+  if (!t) return '';
+  const parts = String(t).split('```');
+  let out = '';
+  parts.forEach((p, i) => {
+    if (i % 2 === 1) out += '<pre><code>' + esc(p.replace(/^[\w+-]*\n/, '')) + '</code></pre>';
+    else out += inlineMd(p);
+  });
+  return out;
+}
+function fmtSize(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+function fmtTime(ts) {
+  const d = new Date(ts || Date.now());
+  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+}
+function toast(msg, ms = 2200) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+function apiUrl(path) {
+  const g = (settings.gateway || '').replace(/\/+$/, '');
+  return g + path;
+}
+function authHeaders() {
+  return settings.token ? { 'Authorization': 'Bearer ' + settings.token } : {};
+}
+function guessType(mime, name) {
+  if ((mime || '').startsWith('image/')) return 'image';
+  if ((mime || '').startsWith('video/')) return 'video';
+  if ((mime || '').startsWith('audio/')) return 'audio';
+  if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(name || '')) return 'image';
+  if (/\.(mp4|webm|mov|mkv)$/i.test(name || '')) return 'video';
+  if (/\.(mp3|wav|ogg|m4a|amr|silk|webm)$/i.test(name || '')) return 'audio';
+  return 'file';
+}
+const icons = { image: '🖼️', video: '🎬', audio: '🎤', file: '📎' };
+
+/* =========================================================
+   render
+   ========================================================= */
+function attHtml(a) {
+  const url = a.url || a.preview || '';
+  const t = a.type || guessType(a.mime, a.name);
+  const name = esc(a.name || 'file');
+  if (!url) return '';
+  if (t === 'image') return `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${name}" loading="lazy"></a>`;
+  if (t === 'video') return `<video src="${url}" controls preload="metadata" playsinline></video>`;
+  if (t === 'audio') return `<audio src="${url}" controls preload="none"></audio>`;
+  return `<a class="filecard" href="${url}" target="_blank" rel="noopener" download="${name}">
+      <span class="fi">${icons.file}</span>
+      <span><div class="fn">${name}</div><div class="fs">${fmtSize(a.size || 0)} · 点击下载</div></span>
+    </a>`;
+}
+
+function msgHtml(m) {
+  const isUser = m.role === 'user';
+  const atts = (m.atts || []).map(attHtml).filter(Boolean).join('');
+  const body = m.text ? md(m.text) : '';
+  const typing = m.typing ? '<span class="typing"><i></i><i></i><i></i></span>' : '';
+  const err = m.error ? `<div style="color:var(--err);font-size:12px;margin-top:6px">⚠ ${esc(m.error)}</div>` : '';
+  return `<div class="msg ${isUser ? 'user' : 'assistant'}" data-id="${m.id}">
+    <div class="ava">${isUser ? '🙂' : '🐟'}</div>
+    <div class="bubble">
+      <div class="body">${body}${typing}</div>
+      ${atts ? `<div class="atts">${atts}</div>` : ''}
+      ${err}
+      <div class="time">${fmtTime(m.ts)}</div>
+    </div>
+  </div>`;
+}
+
+function renderAll() {
+  $('#messages').innerHTML = messages.map(msgHtml).join('');
+  scrollBottom(true);
+}
+function appendMsg(m) {
+  messages.push(m);
+  $('#messages').insertAdjacentHTML('beforeend', msgHtml(m));
+  scrollBottom();
+  saveMessages();
+  return document.querySelector(`.msg[data-id="${m.id}"]`);
+}
+function updateMsg(m) {
+  const el = document.querySelector(`.msg[data-id="${m.id}"]`);
+  if (!el) return;
+  el.outerHTML = msgHtml(m);
+  saveMessages();
+  scrollBottom();
+}
+function scrollBottom(force) {
+  const el = $('#messages');
+  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+  if (force || near) el.scrollTop = el.scrollHeight;
+}
+
+/* =========================================================
+   attachments (upload immediately on pick)
+   ========================================================= */
+function addFiles(fileList) {
+  [...fileList].forEach(f => {
+    if (f.size > 200 * 1024 * 1024) { toast('文件太大啦（>200MB）'); return; }
+    const att = {
+      id: uid(), file: f, name: f.name || ('file-' + Date.now()),
+      mime: f.type || 'application/octet-stream', size: f.size,
+      type: guessType(f.type, f.name),
+      preview: (f.type || '').startsWith('image/') || (f.type || '').startsWith('video/') ? URL.createObjectURL(f) : '',
+      uploaded: null, promise: null, failed: false
+    };
+    pending.push(att);
+    renderAttBar();
+    att.promise = uploadAtt(att);
+  });
+}
+
+function renderAttBar() {
+  const bar = $('#attBar');
+  if (!pending.length) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
+  bar.classList.add('show');
+  bar.innerHTML = pending.map(a => `
+    <div class="chip" data-id="${a.id}">
+      ${a.type === 'image' && a.preview ? `<img src="${a.preview}">` : `<div class="ci">${icons[a.type] || '📎'}</div>`}
+      <div class="cm">
+        <div class="cn">${esc(a.name)}</div>
+        <div class="cs" data-role="state">${fmtSize(a.size)} · 上传中</div>
+        <div class="bar"><i></i></div>
+      </div>
+      <button class="rm" title="移除">×</button>
+    </div>`).join('');
+  bar.querySelectorAll('.chip').forEach(chip => {
+    chip.querySelector('.rm').onclick = () => {
+      const id = chip.dataset.id;
+      const i = pending.findIndex(x => x.id === id);
+      if (i >= 0) { pending.splice(i, 1); renderAttBar(); }
+    };
+  });
+}
+function setChipState(id, text, pct, failed) {
+  const chip = document.querySelector(`.chip[data-id="${id}"]`);
+  if (!chip) return;
+  chip.querySelector('[data-role=state]').textContent = text;
+  chip.querySelector('.bar>i').style.width = Math.round(pct) + '%';
+  if (failed) chip.classList.add('failed');
+}
+
+function uploadAtt(att) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', apiUrl('/api/upload'));
+    xhr.setRequestHeader('X-File-Id', att.id);
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(att.name));
+    xhr.setRequestHeader('X-File-Type', encodeURIComponent(att.mime));
+    Object.entries(authHeaders()).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) {
+        const p = e.loaded / e.total * 100;
+        setChipState(att.id, `${fmtSize(att.size)} · ${p < 100 ? '上传中 ' + Math.round(p) + '%' : '处理中…'}`, p);
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const j = JSON.parse(xhr.responseText);
+          if (j && j.ok !== false) {
+            att.uploaded = { id: j.id || att.id, name: j.name || att.name, mime: j.mime || att.mime, size: j.size || att.size, type: j.type || att.type, url: j.url };
+            setChipState(att.id, fmtSize(att.size) + ' · 已上传', 100);
+            resolve(att.uploaded);
+            return;
+          }
+        } catch (e) {}
+      }
+      att.failed = true;
+      setChipState(att.id, '上传失败', 100, true);
+      reject(new Error('upload failed'));
+    };
+    xhr.onerror = () => { att.failed = true; setChipState(att.id, '上传失败', 100, true); reject(new Error('network')); };
+    xhr.send(att.file);
+  });
+}
+
+/* =========================================================
+   sending
+   ========================================================= */
+async function send() {
+  if (busy) { toast('等我把这句说完嘛'); return; }
+  const input = $('#input');
+  const text = input.value.trim();
+  const atts = pending.slice();
+  if (!text && !atts.length) return;
+  if (atts.some(a => a.failed)) { toast('有附件没传上去，删掉重传一下'); return; }
+
+  // 等还没传完的
+  if (atts.length) {
+    try { await Promise.all(atts.map(a => a.promise)); }
+    catch { toast('附件上传失败，检查一下网关'); return; }
+  }
+
+  const userMsg = {
+    id: uid(), role: 'user', text, ts: Date.now(),
+    atts: atts.map(a => ({
+      name: a.name, mime: a.mime, size: a.size, type: a.type,
+      url: (a.uploaded && a.uploaded.url) || a.preview || '',
+      preview: a.preview
+    }))
+  };
+  appendMsg(userMsg);
+
+  input.value = ''; autoGrow();
+  pending = []; renderAttBar();
+
+  const aiMsg = { id: uid(), role: 'assistant', text: '', atts: [], ts: Date.now(), typing: true };
+  appendMsg(aiMsg);
+
+  busy = true; abortCtl = new AbortController(); updateSendBtn();
+
+  try {
+    const res = await fetch(apiUrl('/api/send'), {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+      body: JSON.stringify({
+        session_id: settings.sessionId,
+        user: settings.name,
+        text,
+        stream: !!settings.stream,
+        attachments: atts.map(a => a.uploaded).filter(Boolean)
+      }),
+      signal: abortCtl.signal
+    });
+
+    if (!res.ok) {
+      let detail = 'HTTP ' + res.status;
+      try { detail += ' · ' + (await res.text()).slice(0, 200); } catch {}
+      throw new Error(detail);
+    }
+
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('text/event-stream') && res.body) {
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+          handleSse(raw, aiMsg);
+        }
+      }
+    } else {
+      const j = await res.json();
+      applyJsonReply(j, aiMsg);
+    }
+
+    aiMsg.typing = false;
+    if (!aiMsg.text && !(aiMsg.atts || []).length && !aiMsg.error) aiMsg.text = '（她没说话……）';
+  } catch (e) {
+    aiMsg.typing = false;
+    if (e.name === 'AbortError') { aiMsg.text = (aiMsg.text || '') + (aiMsg.text ? '\n' : '') + '（已停止）'; }
+    else { aiMsg.error = String(e.message || e); }
+  } finally {
+    busy = false; abortCtl = null; updateSendBtn();
+    updateMsg(aiMsg);
+  }
+}
+
+function handleSse(raw, aiMsg) {
+  let event = 'message', data = [];
+  raw.split('\n').forEach(line => {
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    else if (line.startsWith('data:')) data.push(line.slice(5).trim());
+  });
+  const payload = data.join('\n');
+  let j = null;
+  try { j = payload ? JSON.parse(payload) : {}; } catch { j = { text: payload }; }
+
+  if (event === 'delta') {
+    aiMsg.typing = false;
+    aiMsg.text = (aiMsg.text || '') + (j.text || j.delta || '');
+    updateMsg(aiMsg);
+  } else if (event === 'replace') {
+    aiMsg.typing = false;
+    aiMsg.text = j.text || '';
+    updateMsg(aiMsg);
+  } else if (event === 'attachment') {
+    aiMsg.atts = aiMsg.atts || [];
+    aiMsg.atts.push(j);
+    updateMsg(aiMsg);
+  } else if (event === 'error') {
+    aiMsg.typing = false;
+    aiMsg.error = j.error || j.message || '未知错误';
+    updateMsg(aiMsg);
+  } else if (event === 'done') {
+    aiMsg.typing = false;
+    if (j.text && !aiMsg.text) aiMsg.text = j.text;
+    updateMsg(aiMsg);
+  }
+}
+
+function applyJsonReply(j, aiMsg) {
+  aiMsg.typing = false;
+  if (!j) return;
+  aiMsg.text = j.text || j.reply || j.message || '';
+  if (Array.isArray(j.attachments)) aiMsg.atts = j.attachments;
+}
+
+function updateSendBtn() {
+  const b = $('#btnSend');
+  if (busy) { b.textContent = '停止'; b.disabled = false; b.onclick = () => { if (abortCtl) abortCtl.abort(); }; }
+  else { b.textContent = '发送'; b.disabled = false; b.onclick = send; }
+}
+
+/* =========================================================
+   composer events
+   ========================================================= */
+const input = $('#input');
+function autoGrow() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
+input.addEventListener('input', autoGrow);
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+
+const sheet = $('#sheet');
+$('#btnPlus').onclick = () => sheet.classList.toggle('open');
+document.addEventListener('click', e => {
+  if (!sheet.contains(e.target) && e.target.id !== 'btnPlus') sheet.classList.remove('open');
+});
+sheet.querySelectorAll('button').forEach(b => b.onclick = () => {
+  sheet.classList.remove('open');
+  ({ image: '#fImage', video: '#fVideo', file: '#fFile', camera: '#fCamera' })[b.dataset.act]
+    && $( { image: '#fImage', video: '#fVideo', file: '#fFile', camera: '#fCamera' }[b.dataset.act] ).click();
+});
+['#fImage', '#fVideo', '#fFile', '#fCamera'].forEach(sel => {
+  $(sel).addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+});
+
+/* paste */
+document.addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { e.preventDefault(); addFiles(files); toast('已添加 ' + files.length + ' 个附件'); }
+});
+
+/* drag & drop */
+let dragDepth = 0;
+window.addEventListener('dragover', e => { e.preventDefault(); });
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('#drop').classList.add('show'); });
+window.addEventListener('dragleave', e => { dragDepth--; if (dragDepth <= 0) { dragDepth = 0; $('#drop').classList.remove('show'); } });
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('show');
+  if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+});
+
+/* =========================================================
+   voice recording
+   ========================================================= */
+const MICOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+$('#btnMic').onclick = async () => {
+  if (!MICOK) { toast('这个浏览器不支持录音，或者页面不是 https/localhost'); return; }
+  if (rec) { stopRec(false); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const dur = (Date.now() - rec.t0) / 1000;
+      clearInterval(rec.timer);
+      $('#recBar').classList.remove('show');
+      $('#btnMic').classList.remove('rec');
+      const canceled = rec.canceled;
+      rec = null;
+      if (canceled || dur < 0.4) { toast('太短啦，取消了'); return; }
+      const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+      const ext = (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm');
+      const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: blob.type });
+      addFiles([file]);
+      toast('语音录好了，点发送 🎤');
+    };
+    recorder.start(200);
+    rec = { recorder, stream, chunks, t0: Date.now(), timer: setInterval(() => {
+      const s = Math.floor((Date.now() - rec.t0) / 1000);
+      $('#recTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }, 200), canceled: false };
+    $('#recBar').classList.add('show');
+    $('#recTime').textContent = '00:00';
+    $('#btnMic').classList.add('rec');
+  } catch (err) {
+    toast('麦克风没权限：' + (err.message || err));
+  }
+};
+function stopRec(canceled) {
+  if (!rec) return;
+  rec.canceled = canceled;
+  try { rec.recorder.stop(); } catch {}
+}
+$('#recStop').onclick = () => stopRec(false);
+$('#recCancel').onclick = () => stopRec(true);
+
+/* =========================================================
+   header buttons / settings
+   ========================================================= */
+$('#btnTheme').onclick = () => {
+  settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); saveSettings();
+};
+function applyTheme() {
+  document.documentElement.dataset.theme = settings.theme;
+  $('#btnTheme').textContent = settings.theme === 'dark' ? '🌙' : '☀️';
+}
+
+$('#btnClear').onclick = () => {
+  if (!confirm('清空当前会话的聊天记录？')) return;
+  messages = []; saveMessages(); renderAll(); toast('已清空');
+};
+
+const mask = $('#mask');
+$('#btnSettings').onclick = () => {
+  $('#sGateway').value = settings.gateway;
+  $('#sToken').value = settings.token;
+  $('#sSession').value = settings.sessionId;
+  $('#sName').value = settings.name;
+  $('#sStream').checked = !!settings.stream;
+  mask.classList.add('open');
+};
+mask.onclick = e => { if (e.target === mask) mask.classList.remove('open'); };
+$('#btnNewSession').onclick = () => { $('#sSession').value = 'web-' + uid(); };
+$('#btnSave').onclick = () => {
+  settings.gateway = $('#sGateway').value.trim().replace(/\/+$/, '');
+  settings.token = $('#sToken').value.trim();
+  settings.sessionId = $('#sSession').value.trim() || ('web-' + uid());
+  settings.name = $('#sName').value.trim() || '陈汉升';
+  settings.stream = $('#sStream').checked;
+  saveSettings(); loadMessages(); renderAll();
+  mask.classList.remove('open');
+  toast('保存了'); checkHealth();
+};
+$('#btnTest').onclick = async () => {
+  const g = $('#sGateway').value.trim().replace(/\/+$/, '');
+  const old = settings.gateway; settings.gateway = g;
+  const ok = await checkHealth(true);
+  settings.gateway = old;
+  toast(ok ? '连通了 ✅' : '连不上 ❌ 看看 bridge.py 有没有跑起来');
+};
+
+async function checkHealth(quiet) {
+  const dot = $('#dot'), st = $('#status');
+  dot.className = 'dot';
+  if (!quiet) st.textContent = '正在连接…';
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    const res = await fetch(apiUrl('/api/health'), { headers: authHeaders(), signal: ctl.signal });
+    clearTimeout(t);
+    if (!res.ok) throw new Error('bad');
+    const j = await res.json();
+    dot.className = 'dot ok';
+    st.textContent = `在线 · ${j.mode || 'bridge'}${j.upstream ? ' · ' + j.upstream : ''}`;
+    return true;
+  } catch (e) {
+    dot.className = 'dot err';
+    st.textContent = '未连接网关（点 ⚙️ 设置地址）';
+    return false;
+  }
+}
+
+$('#btnSend').onclick = send;
+
+/* =========================================================
+   boot
+   ========================================================= */
+(function boot() {
+  applyTheme();
+  loadMessages();
+  if (!messages.length) {
+    messages.push({
+      id: 'hello', role: 'assistant', ts: Date.now(),
+      text: '哼，终于想起来搭个网站了？\n把附件按钮点开——图片、视频、语音、文件，随便发。\n……我才没有在等你。',
+      atts: []
+    });
+    saveMessages();
+  }
+  renderAll();
+  updateSendBtn();
+  checkHealth();
+  setInterval(() => { if (!busy) checkHealth(true); }, 30000);
+})();
+</script>
+</body>
+</html>
